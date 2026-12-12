@@ -31,7 +31,7 @@ test('Vercel でデータベースなし → デモモード', async () => {
     r = await go('/write', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
     assert.equal(r.res.status, 303);
     r = await go(r.res.headers.get('location'));
-    assert.match(r.text, /人の高校生に届きました/);
+    assert.match(r.text, /人の高校生に<br>届きました/);
 
     await go('/admin?token=demo');
     r = await go('/admin');
