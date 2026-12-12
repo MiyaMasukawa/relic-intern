@@ -1,0 +1,13 @@
+{
+  "name": "mirai-taikenki",
+  "version": "0.1.0",
+  "private": true,
+  "description": "社会人が高校生向けに書く『将来の目標版・合格体験記』MVP",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=18" }
+}
