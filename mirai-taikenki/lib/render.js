@@ -14,6 +14,8 @@ function html(strings, ...vals) {
 }
 
 const SITE = 'みらいの体験記';
+let demo = false;
+const setDemo = (v) => { demo = !!v; };
 const fmtDate = (t) => new Date(t).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' });
 const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 + '%' : '—');
 
@@ -30,6 +32,7 @@ function layout({ title, body, nav = 'student', scripts = [] }) {
     <a href="/write" class="${nav === 'writer' ? 'on' : ''}">体験記を書く<small>社会人の方</small></a>
   </nav>
 </div></header>
+${demo ? html`<div class="demo-bar">デモ版です。入力した内容は一時的にしか保存されず、しばらくすると消えます。本名や勤務先など本当の情報は入れないでください。</div>` : ''}
 <main class="wrap">${body}</main>
 <footer class="site"><div class="wrap">${SITE} — 合格体験記の「将来の目標」版</div></footer>
 ${scripts.map((s) => html`<script src="${s}"></script>`)}
@@ -222,4 +225,4 @@ function message(title, text, status = '') {
   return layout({ title, body: html`<h1>${title}</h1><p>${text}</p><p><a href="/">トップへ</a></p>`, nav: status });
 }
 
-module.exports = { home, story, writeForm, myPage, admin, message, esc };
+module.exports = { setDemo, home, story, writeForm, myPage, admin, message, esc };

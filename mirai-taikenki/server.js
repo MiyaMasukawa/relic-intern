@@ -8,8 +8,12 @@ const { FIELDS, validate } = require('./lib/fields');
 const R = require('./lib/render');
 
 const PORT = Number(process.env.PORT) || 3000;
-// Vercel では ADMIN_TOKEN を必ず環境変数で指定する（ないと運営画面は開けない）。手元では毎回ランダムに作る。
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || (process.env.VERCEL ? null : crypto.randomBytes(12).toString('base64url'));
+// 運営画面に入るための合言葉。
+// - 環境変数 ADMIN_TOKEN があればそれを使う
+// - デモモード（データベースなし）なら「demo」
+// - 本番（データベースあり）で未設定なら運営画面は開けない。手元では毎回ランダムに作る
+const IS_DEMO = !process.env.DATABASE_URL && !process.env.POSTGRES_URL && (!!process.env.VERCEL || process.env.DEMO_MODE === '1');
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || (IS_DEMO ? 'demo' : process.env.VERCEL ? null : crypto.randomBytes(12).toString('base64url'));
 const DAY = 24 * 60 * 60 * 1000;
 const ALLOWED_CLIENT_EVENTS = new Set(['form_start']);
 
@@ -261,13 +265,9 @@ async function handle(req, res) {
   const setCookie = (c) => { if (c) setCookies.push(c); if (setCookies.length) res.setHeader('Set-Cookie', setCookies); };
   setCookie();
 
-  let store;
-  try {
-    store = getStore();
-  } catch (e) {
-    if (e.code !== 'NO_DATABASE') throw e;
-    return send(res, 503, R.message('データベースが未設定です', 'Vercel の Storage から Neon（Postgres）を追加し、このプロジェクトにつないでから、もう一度デプロイしてください。', ''));
-  }
+  const store = getStore();
+  if (store.ready) await store.ready;
+  R.setDemo(store.mode === 'demo');
 
   const ctx = { req, res, query: url.searchParams, vid, ref, proto, secure, setCookie, store, isAdmin: !!ADMIN_TOKEN && safeEq(cookies.adm, ADMIN_TOKEN) };
   for (const r of routes) {
@@ -293,7 +293,7 @@ const createServer = () => http.createServer(handler);
 
 if (require.main === module) {
   createServer().listen(PORT, () => {
-    const db = process.env.DATABASE_URL || process.env.POSTGRES_URL ? 'Postgres' : 'data/db.json';
+    const db = process.env.DATABASE_URL || process.env.POSTGRES_URL ? 'Postgres' : IS_DEMO ? 'メモリ（デモモード）' : 'data/db.json';
     console.log(`みらいの体験記: http://localhost:${PORT}（保存先：${db}）`);
     console.log(`運営ダッシュボード: http://localhost:${PORT}/admin?token=${ADMIN_TOKEN}`);
     if (!process.env.ADMIN_TOKEN) console.log('（ADMIN_TOKEN を環境変数で指定すると、再起動しても同じURLを使えます）');

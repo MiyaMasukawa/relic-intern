@@ -1,17 +1,23 @@
 // 手元で試すための保存先：JSONファイル1つ（1プロセス前提）。
+// file に null を渡すと、ファイルに書かずメモリだけで持つ（デモモード用）。
 const fs = require('fs');
 const path = require('path');
 
-function create(file = path.join(__dirname, '..', '..', 'data', 'db.json')) {
+function create(file) {
+  if (file === undefined) file = path.join(__dirname, '..', '..', 'data', 'db.json');
   let db = null;
   function load() {
     if (db) return db;
-    try { db = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; db = {}; }
+    db = {};
+    if (file) {
+      try { db = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    }
     db.stories ??= []; db.events ??= []; db.views ??= {}; db.invites ??= {};
     db.settings ??= { goalCompletion: null, goalOptIn: null };
     return db;
   }
   function save() {
+    if (!file) return;
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file + '.tmp', JSON.stringify(db, null, 1));
     fs.renameSync(file + '.tmp', file);

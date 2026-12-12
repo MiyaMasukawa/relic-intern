@@ -1,5 +1,7 @@
 // データの保存先を選ぶ。
-// DATABASE_URL（または POSTGRES_URL）があれば Postgres（Vercel + Neon 用）、なければ data/db.json（手元で試す用）。
+// - DATABASE_URL（または POSTGRES_URL）がある → Postgres（本番用）
+// - Vercel 上でデータベースがない → デモモード（メモリだけ。サンプル入りで始まり、しばらくすると消える）
+// - 手元 → data/db.json（DEMO_MODE=1 を付けると手元でもデモモード）
 let store = null;
 
 function getStore() {
@@ -7,11 +9,14 @@ function getStore() {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (url) {
     store = require('./pg').create(url);
-  } else if (process.env.VERCEL) {
-    // Vercel ではファイルに書いたデータが消えるので、ファイル保存は使わせない
-    throw Object.assign(new Error('DATABASE_URL is not set'), { code: 'NO_DATABASE' });
+    store.mode = 'pg';
+  } else if (process.env.VERCEL || process.env.DEMO_MODE === '1') {
+    store = require('./file').create(null);
+    store.mode = 'demo';
+    store.ready = require('../samples').addSamples(store);
   } else {
     store = require('./file').create(process.env.DATA_FILE);
+    store.mode = 'file';
   }
   return store;
 }
