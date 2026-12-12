@@ -38,7 +38,7 @@ test('Vercel でデータベースなし → デモモード', async () => {
     assert.equal(r.res.status, 200);
     assert.match(r.text, /最後まで書いた人<\/span><b>1</);
 
-    r = await go('/static/style.css');
+    r = await go('/style.css');
     assert.equal(r.res.status, 200);
   } finally {
     server.close();

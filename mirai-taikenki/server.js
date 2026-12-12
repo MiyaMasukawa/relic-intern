@@ -231,20 +231,20 @@ on('GET', /^\/admin\/export\.csv$/, requireAdmin(async (ctx) => {
   send(ctx.res, 200, toCsv(stories, counts), 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="stories.csv"', 'Cache-Control': 'no-store' });
 }));
 
-// --- 静的ファイル（データベースを使わない） ---
+// --- 静的ファイル（手元用。Vercel では public/ が直接配信されるのでここには来ない） ---
 const STATIC = path.join(__dirname, 'public');
-const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const STATIC_FILES = { 'style.css': 'text/css; charset=utf-8', 'form.js': 'text/javascript; charset=utf-8', 'clear-draft.js': 'text/javascript; charset=utf-8' };
 function serveStatic(res, name) {
   fs.readFile(path.join(STATIC, name), (err, buf) => {
     if (err) return send(res, 404, 'not found', 'text/plain');
-    send(res, 200, buf, TYPES[path.extname(name)] || 'application/octet-stream', { 'Cache-Control': 'public, max-age=31536000, immutable' });
+    send(res, 200, buf, STATIC_FILES[name], { 'Cache-Control': 'public, max-age=31536000, immutable' });
   });
 }
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
-  const st = url.pathname.match(/^\/static\/([\w.-]+)$/);
-  if (st && req.method === 'GET') return serveStatic(res, st[1]);
+  const name = url.pathname.slice(1);
+  if (req.method === 'GET' && Object.hasOwn(STATIC_FILES, name)) return serveStatic(res, name);
 
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0];
   const secure = proto === 'https' ? '; Secure' : '';

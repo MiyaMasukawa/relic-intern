@@ -3,14 +3,20 @@ const path = require('path');
 const crypto = require('crypto');
 const { FIELDS, SECTIONS, INDUSTRIES, MAJORS, displayName } = require('./fields');
 
-// CSS・JS を変えたら URL も変わるようにする（ブラウザに古いファイルが残らないように）
+// CSS・JS は public/ に置き、URL は /style.css のようにサイト直下にする。
+// Vercel では public/ がそのまま静的ファイルとして配信される（関数を通さない）。手元では server.js が配る。
+// ファイルが変わったら URL も変わるように、中身から作った番号（読めなければコミット番号）を付ける。
 const PUBLIC = path.join(__dirname, '..', 'public');
 const versions = {};
 const asset = (name) => {
   if (!versions[name]) {
-    try { versions[name] = crypto.createHash('sha1').update(fs.readFileSync(path.join(PUBLIC, name))).digest('hex').slice(0, 8); } catch { versions[name] = '0'; }
+    try {
+      versions[name] = crypto.createHash('sha1').update(fs.readFileSync(path.join(PUBLIC, name))).digest('hex').slice(0, 8);
+    } catch {
+      versions[name] = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || '1').slice(0, 8);
+    }
   }
-  return `/static/${name}?v=${versions[name]}`;
+  return `/${name}?v=${versions[name]}`;
 };
 
 // --- 安全なHTML組み立て（埋め込む値は自動でエスケープ） ---
