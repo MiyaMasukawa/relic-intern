@@ -33,6 +33,8 @@ create table if not exists kv (
 function create(url) {
   const local = /localhost|127\.0\.0\.1|host=\/|@\//.test(url);
   const pool = new Pool({ connectionString: url, max: 3, ssl: local ? false : { rejectUnauthorized: true } });
+  // 待機中の接続が切れたときのエラーを拾う（拾わないと関数ごと落ちる）。次のクエリで自動的につなぎ直す。
+  pool.on('error', (err) => console.error('[pg pool]', err.message));
   let ready = null;
   const init = () => (ready ??= pool.query(SCHEMA).catch((e) => { ready = null; throw e; }));
   const q = async (text, params) => { await init(); return (await pool.query(text, params)).rows; };

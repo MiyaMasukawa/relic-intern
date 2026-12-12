@@ -28,9 +28,7 @@ function parseCookies(req) {
 }
 
 function readBody(req, limit = 200 * 1024) {
-  // Vercel が先に本文を読み込んでいる場合
-  if (typeof req.body === 'string') return Promise.resolve(req.body);
-  if (Buffer.isBuffer(req.body)) return Promise.resolve(req.body.toString('utf8'));
+  // Vercel の req.body は触らない（JSONが壊れていると例外を投げるため）。本文はストリームから読む。
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
@@ -302,4 +300,7 @@ if (require.main === module) {
   });
 }
 
-module.exports = { handler, createServer, ADMIN_TOKEN };
+// 関数そのものを書き出す（Vercel がどちらのファイルを入口にしても動くように）
+module.exports = handler;
+module.exports.handler = handler;
+module.exports.createServer = createServer;
