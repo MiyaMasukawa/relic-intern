@@ -5,11 +5,25 @@
 
 このMVPで確かめること：**社会人が、高校生向けの体験記と経歴を登録してくれるか。**
 
-## 起動
+## Vercel で公開する
 
-Node.js 18以上。外部ライブラリは使っていません。
+データは Postgres（Neon）に保存します。Vercel では、ファイルに書いたデータは消えてしまうためです。
+
+1. Vercel の **Add New → Project** で `relic-intern` を読み込む
+2. **Root Directory** を `mirai-taikenki` にする（Application Preset は Other のままでよい）
+3. **Environment Variables** に `ADMIN_TOKEN`（運営画面に入るための、推測されにくい文字列）を追加して **Deploy**
+4. プロジェクトの **Storage → Create Database → Neon** でデータベースを作り、このプロジェクトにつなぐ（`DATABASE_URL` が自動で入る）
+5. **Deployments** から最新のデプロイを **Redeploy**（つないだデータベースを読み込ませるため）
+6. `https://（公開URL）/admin?token=ADMIN_TOKENの値` を開き、必要なら「サンプル体験記を3件入れる」を押す
+
+テーブルは最初のアクセス時に自動で作られます。データベースをつなぐ前に開くと「データベースが未設定です」と表示されます。
+
+## 手元で動かす
+
+Node.js 22。データベースなしなら `data/db.json` に保存されます。
 
 ```bash
+npm install
 npm run seed   # 見え方確認用のサンプル体験記を3件入れる（集計には含まれない）
 ADMIN_TOKEN=好きな文字列 npm start
 ```
@@ -18,7 +32,8 @@ ADMIN_TOKEN=好きな文字列 npm start
 - 社会人向け（登録フォーム）：http://localhost:3000/write
 - 運営ダッシュボード：http://localhost:3000/admin?token=ADMIN_TOKENの値
 
-データは `data/db.json` に保存されます（`DATA_FILE` で変更可）。テストは `npm test`。
+`DATABASE_URL=postgres://...` を付けて起動すると Postgres に保存します。
+テストは `npm test`（Postgres で試すときは `TEST_DATABASE_URL=postgres://...` を付ける）。
 
 ## 機能
 
@@ -51,4 +66,4 @@ ADMIN_TOKEN=好きな文字列 npm start
 
 - 企業側の画面・オファー送信（今回は意向の確認だけ）
 - 書き手のログイン、メール通知
-- 本番運用向けのDB・バックアップ・スパム対策
+- バックアップ・スパム対策

@@ -210,6 +210,7 @@ ${rows.map((r) => html`<tr><td>${r.ref}</td><td><form method="post" action="/adm
 
 <h2>体験記（${stories.length}件）</h2>
 <p><a href="/admin/export.csv">CSVでダウンロード</a>（メールアドレス・本名・勤務先を含みます。取り扱いに注意してください）</p>
+${stories.some((s) => s.sample) ? '' : html`<form method="post" action="/admin/samples" class="inline"><button>サンプル体験記を3件入れる</button><span class="help">高校生向けページの見え方の確認用。集計には含まれません。</span></form>`}
 <table class="t"><thead><tr><th>登録日</th><th>タイトル</th><th>経路</th><th>オファー</th><th>本名公開</th><th>勤務先公開</th><th>読まれた</th><th>状態</th></tr></thead><tbody>
 ${stories.map((s) => html`<tr class="${s.sample ? 'sample' : ''}"><td>${fmtDate(s.createdAt)}</td><td><a href="/stories/${s.id}">${s.title}</a>${s.sample ? '（サンプル）' : ''}</td><td>${s.ref || '（なし）'}</td><td>${s.offerOptIn ? '○' : ''}</td><td>${s.showRealName ? '○' : ''}</td><td>${s.showCompany ? '○' : ''}</td><td>${viewCount(s.id)}</td>
 <td><form method="post" action="/admin/stories/${s.id}/toggle" class="inline"><button>${s.status === 'published' ? '非公開にする' : '公開に戻す'}</button></form></td></tr>`)}

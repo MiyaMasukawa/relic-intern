@@ -4,10 +4,12 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mirai-'));
-process.env.DATA_FILE = path.join(dir, 'db.json');
+// TEST_DATABASE_URL を指定すると Postgres で、指定しなければ JSON ファイルで同じテストを流す
+if (process.env.TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+else process.env.DATA_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mirai-')), 'db.json');
 process.env.ADMIN_TOKEN = 'admintoken-for-test';
 const { createServer } = require('../server');
+const { getStore } = require('../lib/store');
 
 let base, server;
 test.before(async () => {
@@ -15,7 +17,7 @@ test.before(async () => {
   await new Promise((r) => server.listen(0, r));
   base = `http://127.0.0.1:${server.address().port}`;
 });
-test.after(() => server.close());
+test.after(async () => { server.close(); const st = getStore(); if (st.close) await st.close(); });
 
 // Cookieを覚えるだけの簡易ブラウザ
 function browser() {
@@ -88,6 +90,20 @@ test('書き手の登録から、読まれた数・運営の集計まで', async
   assert.match(r.text, /完了率（声をかけた人のうち）<\/span><b>25%/);
   assert.match(r.text, /オファー希望率（書いた人のうち）<\/span><b>100%/);
   assert.match(r.text, /<td>大学の同期<\/td>/);
+
+  // サンプル投入：一覧に出るが、集計には入らない
+  await admin('/admin/samples', form({}));
+  await admin('/admin/samples', form({}));
+  r = await student('/');
+  assert.equal((r.text.match(/人が読みました/g) || []).length, 4);
+  r = await admin('/admin');
+  assert.match(r.text, /最後まで書いた人<\/span><b>1</);
+
+  // 運営が非公開にすると、高校生からは見えない
+  const id = storyUrl.split('/').pop();
+  await admin(`/admin/stories/${id}/toggle`, form({}));
+  r = await student(storyUrl);
+  assert.equal(r.res.status, 404);
 
   r = await admin('/admin/export.csv');
   assert.match(r.text, /山田太郎/);
