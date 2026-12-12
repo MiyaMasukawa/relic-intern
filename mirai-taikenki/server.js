@@ -237,7 +237,7 @@ const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; char
 function serveStatic(res, name) {
   fs.readFile(path.join(STATIC, name), (err, buf) => {
     if (err) return send(res, 404, 'not found', 'text/plain');
-    send(res, 200, buf, TYPES[path.extname(name)] || 'application/octet-stream', { 'Cache-Control': 'public, max-age=300' });
+    send(res, 200, buf, TYPES[path.extname(name)] || 'application/octet-stream', { 'Cache-Control': 'public, max-age=31536000, immutable' });
   });
 }
 

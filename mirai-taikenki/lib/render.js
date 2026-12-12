@@ -1,4 +1,17 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const { FIELDS, SECTIONS, INDUSTRIES, MAJORS, displayName } = require('./fields');
+
+// CSS・JS を変えたら URL も変わるようにする（ブラウザに古いファイルが残らないように）
+const PUBLIC = path.join(__dirname, '..', 'public');
+const versions = {};
+const asset = (name) => {
+  if (!versions[name]) {
+    try { versions[name] = crypto.createHash('sha1').update(fs.readFileSync(path.join(PUBLIC, name))).digest('hex').slice(0, 8); } catch { versions[name] = '0'; }
+  }
+  return `/static/${name}?v=${versions[name]}`;
+};
 
 // --- 安全なHTML組み立て（埋め込む値は自動でエスケープ） ---
 class Raw { constructor(s) { this.s = s; } }
@@ -39,7 +52,7 @@ function layout({ title, body, nav = 'student', scripts = [] }) {
 <title>${title ? title + ' | ' : ''}${SITE}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="${asset('style.css')}">
 </head><body class="nav-${nav || 'none'}">
 <header class="site"><div class="wrap">
   <a class="logo" href="/"><span class="logo-mark" aria-hidden="true"></span>${SITE}</a>
@@ -51,7 +64,7 @@ function layout({ title, body, nav = 'student', scripts = [] }) {
 ${demo ? html`<div class="demo-bar">デモ版です。入力した内容は一時的にしか保存されず、しばらくすると消えます。本名や勤務先など本当の情報は入れないでください。</div>` : ''}
 <main class="wrap">${body}</main>
 <footer class="site"><div class="wrap"><span class="logo small"><span class="logo-mark" aria-hidden="true"></span>${SITE}</span><span>合格体験記の「将来の目標」版</span></div></footer>
-${scripts.map((s) => html`<script src="${s}"></script>`)}
+${scripts.map((s) => html`<script src="${asset(s)}"></script>`)}
 </body></html>`.s;
 }
 
@@ -193,7 +206,7 @@ ${hasErr ? html`<p class="alert">入力内容に確認が必要な項目があ�
     <button type="submit">${mode === 'new' ? '体験記を公開する' : '変更を保存する'}</button>
   </div>
 </form>`;
-  return layout({ title: mode === 'new' ? '体験記を書く' : '体験記を編集', body, nav: 'writer', scripts: ['/static/form.js'] });
+  return layout({ title: mode === 'new' ? '体験記を書く' : '体験記を編集', body, nav: 'writer', scripts: ['form.js'] });
 }
 
 // --- 社会人向け：マイページ（ログインの代わりに秘密のURL） ---
@@ -223,7 +236,7 @@ ${justSaved ? html`<p class="notice">変更を保存しました。</p>` : ''}
   <p>このURLが、あなた専用のマイページへの入り口です（ログインはありません）。ブックマークするか、自分宛てにメモしておいてください。他の人には教えないでください。</p>
   <input readonly value="${myUrl}" onclick="this.select()">
 </div>`;
-  return layout({ title: 'マイページ', body, nav: 'writer', scripts: justCreated ? ['/static/clear-draft.js'] : [] });
+  return layout({ title: 'マイページ', body, nav: 'writer', scripts: justCreated ? ['clear-draft.js'] : [] });
 }
 
 // --- 運営向け：検証ダッシュボード ---
